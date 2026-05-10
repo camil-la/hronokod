@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>ХроноКод: Разорванное время | Исторический квест</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* легкая стилизация, не ломает функционал */
+        }
+
+        body {
+            background: #0a0f2a;  /* глубокий темно-синий фон */
+            font-family: 'Segoe UI', 'Roboto', 'Poppins', 'Orbitron', system-ui, -apple-system, 'Montserrat', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* главный контейнер игры */
+        .game-container {
+            max-width: 1100px;
+            width: 100%;
+            background: rgba(8, 12, 35, 0.85);
+            backdrop-filter: blur(2px);
+            border-radius: 48px;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(66, 153, 225, 0.2);
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+
+        /* шапка с прогрессом */
+        .game-header {
+            background: #01041a;
+            padding: 1rem 2rem;
+            border-bottom: 2px solid #1e2a5e;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .score-box {
+            background: #0a0f2a;
+            padding: 6px 20px;
+            border-radius: 100px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #bbd9ff;
+            border: 1px solid #2c3e83;
+            letter-spacing: 1px;
+        }
+
+        .score-box span {
+            color: #ffd966;
+            font-size: 1.7rem;
+            font-weight: 800;
+            margin-right: 6px;
+        }
+
+        .location-badge {
+            background: #0e1a3a;
+            padding: 6px 18px;
+            border-radius: 40px;
+            color: #bee0ff;
+            font-weight: 500;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .reset-btn {
+            background: #1e2a5e;
+            border: none;
+            color: white;
+            padding: 6px 18px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+            font-size: 0.85rem;
+        }
+
+        .reset-btn:hover {
+            background: #2c3e83;
+            transform: scale(0.97);
+        }
+
+        /* основное поле */
+        .game-main {
+            padding: 2rem 2rem 2.5rem;
+        }
+
+        /* сюжетный блок / контекст локации */
+        .story-card {
+            background: #03081f;
+            border-radius: 32px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid #25377a;
+            box-shadow: 0 8px 14px rgba(0,0,0,0.3);
+        }
+
+        .story-text {
+            font-size: 1.2rem;
+            line-height: 1.4;
+            color: #eaf4ff;
+            font-weight: 500;
+        }
+
+        .question-title {
+            font-size: 1.65rem;
+            font-weight: 700;
+            margin-bottom: 1.8rem;
+            color: white;
+            border-left: 5px solid #3b82f6;
+            padding-left: 20px;
+        }
+
+        /* варианты ответов — красивые кнопки */
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .option-btn {
+            background: #0f173f;
+            border: 1px solid #2a3a7a;
+            border-radius: 60px;
+            padding: 1rem 1.8rem;
+            font-size: 1rem;
+            font-weight: 500;
+            text-align: left;
+            color: #f0f3ff;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            letter-spacing: 0.3px;
+        }
+
+        .option-btn:hover {
+            background: #1f2b60;
+            border-color: #5b8cff;
+            transform: translateX(8px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+
+        .option-btn:active {
+            transform: scale(0.99);
+        }
+
+        /* кнопка далее (после ответа) */
+        .next-area {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .next-btn {
+            background: #2563eb;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 44px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+        }
+
+        .next-btn:hover {
+            background: #3b82f6;
+            transform: scale(0.98);
+        }
+
+        .feedback {
+            margin-top: 1.2rem;
+            padding: 14px 18px;
+            background: #04102e;
+            border-radius: 28px;
+            color: #ffd7a0;
+            font-style: italic;
+            border-left: 4px solid #f97316;
+            font-size: 0.95rem;
+        }
+
+        /* финальная панель */
+        .final-screen {
+            text-align: center;
+            padding: 2rem 1rem;
+        }
+
+        .final-title {
+            font-size: 2.3rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            color: white;
+        }
+
+        .final-message {
+            background: #010a1f;
+            padding: 1.8rem;
+            border-radius: 40px;
+            font-size: 1.2rem;
+            line-height: 1.5;
+            margin: 1.5rem 0;
+            color: #eef4ff;
+            border: 1px solid #3b6eff;
+        }
+
+        .restart-final-btn {
+            background: #3b82f6;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 44px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        /* скрытые элементы */
+        .hidden {
+            display: none;
+        }
+
+        /* для мобильных */
+        @media (max-width: 680px) {
+            .game-main {
+                padding: 1.5rem;
+            }
+            .question-title {
+                font-size: 1.3rem;
+            }
+            .option-btn {
+                padding: 0.8rem 1rem;
+                font-size: 0.9rem;
+            }
+            .story-text {
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container" id="gameRoot">
+    <div class="game-header">
+        <div class="location-badge" id="locationName">Локация 1: Заря Руси</div>
+        <div class="score-box"><span id="correctCounter">0</span> / <span id="totalCounter">15</span> верных</div>
+        <button class="reset-btn" id="resetGameBtn">⟳ Перезапустить квест</button>
+    </div>
+    <div class="game-main" id="gameMainArea">
+        <!-- динамическое содержимое вставляется сюда -->
+    </div>
+</div>
+
+<script>
+    // ---------- БАЗА ДАННЫХ КВЕСТА: 5 локаций, каждая по 3 вопроса. Ответы индексами (0,1,2) ----------
+    const questionsData = [
+        // Локация 1: Откуда пошла земля Русская?
+        { location: "📍 Локация 1: Путь «из варяг в греки»", context: "Ты стоишь у студёных вод. Хранитель: «Если не вспомнить начало — исчезнут древние города из песен и летописей».",
+          q: "Как назывался торговый путь, связывавший варягов с греками, давший жизнь Новгороду и Киеву?",
+          options: ["Шёлковый путь", "Путь «из варяг в греки»", "Великий волжский путь"], correct: 1,
+          wrongEffect: "❌ Из карты исчезли все названия городов на «Ново-» и «Санкт-»." },
+        { location: "📍 Локация 1: Заря Руси", context: "Киев и Новгород ждут объединения.",
+          q: "Какой князь объединил Новгород и Киев в 882 году и сделал Киев столицей?",
+          options: ["Рюрик", "Олег (Вещий)", "Игорь"], correct: 1,
+          wrongEffect: "❌ Песня «Киев — мать городов русских» исчезла навсегда." },
+        { location: "📍 Локация 1: Крещение", context: "Выбор веры изменил всё искусство.",
+          q: "Какое событие 988 года определило культурный код Руси на тысячелетие?",
+          options: ["Основание Москвы", "Крещение Руси", "Написание «Повести временных лет»"], correct: 1,
+          wrongEffect: "❌ Исчезли все купола-луковки на храмах. Архитектура стала серой." },
+        
+        // Локация 2: Монголы и Московское царство
+        { location: "📍 Локация 2: Куликово поле", context: "Заснеженное поле, веет ветром времени. Ошибка ударит по былинным мультфильмам.",
+          q: "Какое сражение 1380 года стало первой крупной победой над Ордой?",
+          options: ["Стояние на Угре", "Ледовое побоище", "Куликовская битва"], correct: 2,
+          wrongEffect: "❌ Все мультфильмы о богатырях теперь заканчиваются поражением." },
+        { location: "📍 Локация 2: Московский Кремль", context: "Красный кирпич — символ державы.",
+          q: "Какой князь приказал построить красные кирпичные стены Московского Кремля (конец XV в)?",
+          options: ["Дмитрий Донской", "Иван III", "Василий III"], correct: 1,
+          wrongEffect: "❌ У Кремля исчезают башни, остаются только белые стены (неисторичная версия)." },
+        { location: "📍 Локация 2: Смутное время", context: "1612 год, ополчение спасает Москву.",
+          q: "Кто возглавил народное ополчение, освободившее Москву от поляков в 1612 году?",
+          options: ["Минин и Пожарский", "Хмельницкий и Богдан", "Сусанин и Годунов"], correct: 0,
+          wrongEffect: "❌ Памятник Минину и Пожарскому на Красной площади исчез, остался пустой постамент." },
+        
+        // Локация 3: Империя (Пётр I, Екатерина II)
+        { location: "📍 Локация 3: Окно в Европу", context: "Пол тайлов, запах смолы. Пётр создаёт флот.",
+          q: "С какой страной Россия воевала 21 год за выход к Балтийскому морю (Северная война 1700–1721)?",
+          options: ["Швеция", "Польша", "Турция"], correct: 0,
+          wrongEffect: "❌ Из языка исчезло слово «Петербург», город называют «Санкт-Невский»." },
+        { location: "📍 Локация 3: Реформы Петра", context: "Вместо Боярской думы – новые органы.",
+          q: "Как назывался орган власти, созданный Петром I в 1711 году вместо Боярской думы?",
+          options: ["Сенат", "Земский собор", "Верховный тайный совет"], correct: 0,
+          wrongEffect: "❌ Все российские сериалы о чиновниках заменены скучными заседаниями несуществующей думы." },
+        { location: "📍 Локация 3: Екатерининские орлы", context: "Полководцы, гром побед.",
+          q: "Кто из полководцев Екатерины II прославился штурмом Измаила и получил титул «граф Рымникский»?",
+          options: ["Румянцев", "Потёмкин", "Суворов"], correct: 2,
+          wrongEffect: "❌ В армии больше не поют «Гром победы, раздавайся!» Мелодия забыта." },
+        
+        // Локация 4: XIX век
+        { location: "📍 Локация 4: 1812 год", context: "Бородинское поле, дым сражений.",
+          q: "Какое сражение 1812 года Лев Толстой назвал «нравственной победой русской армии»?",
+          options: ["Бородино", "Тарутино", "Малоярославец"], correct: 0,
+          wrongEffect: "❌ В школе перестают изучать «Войну и мир», читают только «Анну Каренину»." },
+        { location: "📍 Локация 4: Освободитель", context: "1861 год, крестьянская реформа.",
+          q: "Какой император отменил крепостное право в 1861 году?",
+          options: ["Николай I", "Александр II (Освободитель)", "Александр III"], correct: 1,
+          wrongEffect: "❌ Песня «Дорогой длинною» исчезает из плейлистов." },
+        { location: "📍 Локация 4: Капитаны промышленности", context: "Заводы, железные дороги, предприниматели.",
+          q: "Как в XIX веке называли людей, строивших заводы и железные дороги (Демидовы, фон Мекк)?",
+          options: ["купцы", "предприниматели (капиталисты)", "баре"], correct: 1,
+          wrongEffect: "❌ Марш «Прощание славянки» теряет куплеты про заводы." },
+        
+        // Локация 5: XX век — революция, оттепель, распад
+        { location: "📍 Локация 5: Февраль 1917", context: "Радио шипит, чёрно-белая хроника.",
+          q: "Какое событие 1917 года привело к отречению царя и двоевластию?",
+          options: ["Октябрьская революция", "Февральская революция", "Корниловский мятеж"], correct: 1,
+          wrongEffect: "❌ Из календаря пропадает 8 Марта (связан с Февральской революцией по старому стилю)." },
+        { location: "📍 Локация 5: Оттепель", context: "Хрущёв, космос, освобождение.",
+          q: "Назовите руководителя СССР эпохи «оттепели» (первый полёт в космос, критика культа личности).",
+          options: ["Брежнев", "Хрущёв", "Горбачёв"], correct: 1,
+          wrongEffect: "❌ Из космической музыки исчезает тема «Земля в иллюминаторе»." },
+        { location: "📍 Локация 5: Конец СССР", context: "Флаг спускается. Культурный шок.",
+          q: "В каком году распался Советский Союз?",
+          options: ["1985", "1991", "1993"], correct: 1,
+          wrongEffect: "❌ Из интернета исчезает приставка «СССР» в названии игры «Космос-СССР»." }
+    ];
+
+    // ------------------- Состояние игры -------------------
+    let currentQuestionIndex = 0;          // 0..14
+    let totalCorrect = 0;                 // накопленные правильные ответы
+    let answered = false;                 // флаг: уже выбран ответ на текущем вопросе?
+    let selectedAnswerIdx = -1;
+    let awaitingNext = false;
+    let finalShown = false;               // отображён ли финал
+
+    // элементы DOM
+    const gameMain = document.getElementById('gameMainArea');
+    const locationSpan = document.getElementById('locationName');
+    const correctSpan = document.getElementById('correctCounter');
+    const totalSpan = document.getElementById('totalCounter');
+    const resetBtn = document.getElementById('resetGameBtn');
+
+    totalSpan.innerText = questionsData.length;  // 15
+
+    // Функция сохранения прогресса в localStorage (опционально, но удобно)
+    function saveGameState() {
+        const state = {
+            currentQuestionIndex,
+            totalCorrect,
+            answered,
+            selectedAnswerIdx,
+            awaitingNext,
+            finalShown
+        };
+        localStorage.setItem('chronoQuestState', JSON.stringify(state));
+    }
+
+    function loadGameState() {
+        const saved = localStorage.getItem('chronoQuestState');
+        if (!saved) return false;
+        try {
+            const state = JSON.parse(saved);
+            if (typeof state.currentQuestionIndex === 'number' && state.currentQuestionIndex <= questionsData.length) {
+                currentQuestionIndex = state.currentQuestionIndex;
+                totalCorrect = state.totalCorrect;
+                answered = state.answered || false;
+                selectedAnswerIdx = state.selectedAnswerIdx || -1;
+                awaitingNext = state.awaitingNext || false;
+                finalShown = state.finalShown || false;
+                updateHeaderInfo();
+                if (finalShown || currentQuestionIndex >= questionsData.length) {
+                    finalShown = true;
+                    renderFinalScreen();
+                } else {
+                    renderCurrentQuestion();
+                }
+                return true;
+            }
+        } catch(e) {}
+        return false;
+    }
+
+    function resetGame() {
+        currentQuestionIndex = 0;
+        totalCorrect = 0;
+        answered = false;
+        selectedAnswerIdx = -1;
+        awaitingNext = false;
+        finalShown = false;
+        updateHeaderInfo();
+        renderCurrentQuestion();
+        localStorage.removeItem('chronoQuestState');
+    }
+
+    function updateHeaderInfo() {
+        correctSpan.innerText = totalCorrect;
+        if (!finalShown && currentQuestionIndex < questionsData.length) {
+            const locRaw = questionsData[currentQuestionIndex].location;
+            locationSpan.innerText = locRaw;
+        } else if (finalShown) {
+            locationSpan.innerText = "✨ Квест завершён ✨";
+        }
+    }
+
+    // запись ошибки и эффекта
+    function applyWrongEffect(effectMsg) {
+        let feedbackDiv = document.getElementById('feedbackMessage');
+        if (!feedbackDiv) return;
+        feedbackDiv.innerHTML = `⚠️ ${effectMsg}<br><span style="font-size:0.85rem; color:#ffb347;">Это изменило настоящее...</span>`;
+    }
+
+    // обработка ответа
+    function handleAnswer(selectedIdx, correctIdx, wrongMsg, eventObj) {
+        if (answered || awaitingNext) return;
+        const isCorrect = (selectedIdx === correctIdx);
+        answered = true;
+        selectedAnswerIdx = selectedIdx;
+        if (isCorrect) {
+            totalCorrect++;
+            updateHeaderInfo();
+            let feedbackDiv = document.getElementById('feedbackMessage');
+            if (feedbackDiv) feedbackDiv.innerHTML = "✅ Верно! Связь времени укреплена. Культура сохранена.";
+        } else {
+            // неверно: показываем культурную потерю
+            applyWrongEffect(wrongMsg);
+        }
+        // деактивируем кнопки визуально — добавим класс disabled через стили, но просто отключаем будущие клики
+        const allBtns = document.querySelectorAll('.option-btn');
+        allBtns.forEach(btn => { btn.style.pointerEvents = 'none'; btn.style.opacity = '0.6'; });
+        awaitingNext = true;
+        // показать кнопку "Дальше"
+        const nextContainer = document.getElementById('nextButtonContainer');
+        if (nextContainer) nextContainer.classList.remove('hidden');
+        // сохраняем прогресс
+        saveGameState();
+    }
+
+    // переход к следующему вопросу
+    function nextQuestion() {
+        if (!awaitingNext) return;
+        // готовим переход
+        if (currentQuestionIndex + 1 < questionsData.length) {
+            currentQuestionIndex++;
+            answered = false;
+            selectedAnswerIdx = -1;
+            awaitingNext = false;
+            updateHeaderInfo();
+            renderCurrentQuestion();
+        } else {
+            // конец игры, финал
+            finalShown = true;
+            renderFinalScreen();
+        }
+        saveGameState();
+    }
+
+    // отрисовка текущего вопроса + контекст
+    function renderCurrentQuestion() {
+        if (currentQuestionIndex >= questionsData.length) {
+            renderFinalScreen();
+            return;
+        }
+        const qData = questionsData[currentQuestionIndex];
+        const contextText = qData.context;
+        const questionText = qData.q;
+        const options = qData.options;
+        const correctIdx = qData.correct;
+        const wrongEffectMsg = qData.wrongEffect;
+        
+        let html = `
+            <div class="story-card">
+                <div class="story-text">📖 ${contextText}</div>
+            </div>
+            <div class="question-title">❓ ${questionText}</div>
+            <div class="options-list" id="optionsList">
+        `;
+        options.forEach((opt, idx) => {
+            html += `<button class="option-btn" data-opt-index="${idx}">${String.fromCharCode(65+idx)}. ${opt}</button>`;
+        });
+        html += `</div><div class="next-area" id="nextButtonContainer" style="justify-content: flex-end;"><button class="next-btn hidden" id="nextBtnAction">➡ Далее</button></div>
+        <div id="feedbackMessage" class="feedback"></div>`;
+        
+        gameMain.innerHTML = html;
+        // крепим слушатели
+        const optButtons = document.querySelectorAll('.option-btn');
+        optButtons.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                if (answered || awaitingNext) return;
+                const idx = parseInt(btn.dataset.optIndex);
+                handleAnswer(idx, correctIdx, wrongEffectMsg, e);
+            });
+        });
+        const nextBtn = document.getElementById('nextBtnAction');
+        if (nextBtn) {
+            nextBtn.addEventListener('click', () => nextQuestion());
+        }
+        // сброс состояний доступности
+        if (answered || awaitingNext) {
+            // если по какой-то причине уже answered, заблокируем повторно
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(btn => { btn.style.pointerEvents = 'none'; btn.style.opacity = '0.6'; });
+            const nextCont = document.getElementById('nextButtonContainer');
+            if (nextCont) nextCont.classList.remove('hidden');
+        } else {
+            const nextCont = document.getElementById('nextButtonContainer');
+            if (nextCont) nextCont.classList.add('hidden');
+            const fb = document.getElementById('feedbackMessage');
+            if (fb) fb.innerHTML = '';
+        }
+        // заголовок локации обновляем
+        locationSpan.innerText = qData.location;
+    }
+
+    // финальный экран согласно количеству правильных ответов
+    function renderFinalScreen() {
+        const totalQuestions = questionsData.length;
+        let finalMsg = "";
+        let ratingTitle = "";
+        
+        if (totalCorrect === totalQuestions) {
+            ratingTitle = "🌟 АБСОЛЮТНЫЙ ХРАНИТЕЛЬ 🌟";
+            finalMsg = "Ты починил все временные разрывы! Культурный код сохранён. История — это не скучные даты, а живая система, без которой рухнули бы твои любимые песни и мемы. Спасибо за спасение прошлого!";
+        } else if (totalCorrect >= 12) {
+            ratingTitle = "🔷 Мастер времени 🔷";
+            finalMsg = `Ты спас почти всё (${totalCorrect}/15), но исчезла одна субкультура: сказания о русских богатырях частично забыты, Алёша Попович теперь лишь легенда. Переиграй, чтобы вернуть всё!`;
+        } else if (totalCorrect >= 8) {
+            ratingTitle = "🌙 Хранитель со связями";
+            finalMsg = `Правильных ответов: ${totalCorrect} из 15. Забыта музыка Мусоргского и Римского-Корсакова, классика больше не звучит в кино. Есть куда стремиться.`;
+        } else if (totalCorrect >= 4) {
+            ratingTitle = "⚡ Искра прошлого";
+            finalMsg = `Результат: ${totalCorrect}/15. Язык потерял 20% древних русских слов (ланиты, перст, чело). Речь стала сухой и прагматичной. Восстанови связи!`;
+        } else {
+            ratingTitle = "💔 Распад культурного кода";
+            finalMsg = `Правильных ответов: ${totalCorrect} из 15. Культуры больше нет. Твой мир — серые стены, исчезли праздники, мемы, исторические фильмы. Даже «Кота учёного» никто не помнит. Начни квест заново и спаси эпохи!`;
+        }
+        
+        const finalHTML = `
+            <div class="final-screen">
+                <div class="final-title">🏁 ${ratingTitle}</div>
+                <div class="final-message">${finalMsg}<br><br>✨ Твой счёт: ${totalCorrect} / ${totalQuestions} ✨</div>
+                <button class="restart-final-btn" id="finalRestartBtn">🔄 Пройти квест заново</button>
+            </div>
+        `;
+        gameMain.innerHTML = finalHTML;
+        locationSpan.innerText = "🏁 Квест завершён. История ждёт героев";
+        const restartFinal = document.getElementById('finalRestartBtn');
+        if (restartFinal) {
+            restartFinal.addEventListener('click', () => {
+                resetGame();
+                saveGameState();
+            });
+        }
+    }
+
+    // инициализация с загрузкой или стартом
+    function initGame() {
+        const loaded = loadGameState();
+        if (!loaded || finalShown || currentQuestionIndex >= questionsData.length) {
+            if (!loaded) resetGame();
+            else if (finalShown) renderFinalScreen();
+            else if (currentQuestionIndex >= questionsData.length) renderFinalScreen();
+            else renderCurrentQuestion();
+        } else {
+            renderCurrentQuestion();
+        }
+        resetBtn.addEventListener('click', () => {
+            resetGame();
+            saveGameState();
+        });
+    }
+
+    initGame();
+</script>
+</body>
+</html>
